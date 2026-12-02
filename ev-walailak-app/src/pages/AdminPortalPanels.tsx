@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Activity, AlertTriangle, Archive, BadgeCheck, Bell, Check, Clock3, FileClock, LoaderCircle, Megaphone, Save, ShieldCheck, UserRoundCheck } from 'lucide-react';
 import { loadAdminPortal, runAdminPortalAction, type AdminPortalSnapshot, type AnnouncementRole, type PortalAnnouncement, type PortalSettings, type PrivacyRequest } from '../auth/adminPortal';
+import { loadDrivingRequests, reviewDrivingRequest, type DrivingPermissionRequest } from '../features/operations/drivingPermissionRequests';
 
 interface AdminPortalPanelsProps { isDemo: boolean; enhanced?: boolean; refreshKey?:number; pendingAccountCount?: number | null; onShowToast: (message: string) => void; }
 const weekdays = [
   { value: 1, label: 'จันทร์' }, { value: 2, label: 'อังคาร' }, { value: 3, label: 'พุธ' },
   { value: 4, label: 'พฤหัสบดี' }, { value: 5, label: 'ศุกร์' }, { value: 6, label: 'เสาร์' }, { value: 0, label: 'อาทิตย์' },
 ];
-const announcementRoles: AnnouncementRole[] = ['Student', 'Employee', 'Manager', 'Admin'];
+const announcementRoles: AnnouncementRole[] = ['User', 'Manager', 'Admin'];
 function localDateTime(value: string | null): string {
   if (!value) return '';
   const date = new Date(value);
@@ -17,8 +18,8 @@ function localDateTime(value: string | null): string {
 const demoSnapshot: AdminPortalSnapshot = {
   pending_accounts: 1,
   permission_accounts: [
-    { id: 'demo-student', name: 'นักศึกษาตัวอย่าง', email: 'student@example.com', role: 'Student', induction_confirmed: false, driving_permission: false },
-    { id: 'demo-employee', name: 'บุคลากรตัวอย่าง', email: 'employee@example.com', role: 'Employee', induction_confirmed: true, driving_permission: true },
+    { id: 'demo-user-1', name: 'ผู้ใช้ตัวอย่าง 1', email: 'user1@example.com', role: 'User', induction_confirmed: false, driving_permission: false },
+    { id: 'demo-user-2', name: 'ผู้ใช้ตัวอย่าง 2', email: 'user2@example.com', role: 'User', induction_confirmed: true, driving_permission: true },
     { id: 'demo-manager', name: 'ผู้จัดการตัวอย่าง', email: 'manager@example.com', role: 'Manager', induction_confirmed: false, driving_permission: false },
   ],
   settings: { session_start: null, session_end: null, allowed_weekdays: null, cancellation_limit: null, cancellation_cooldown_hours: null, no_show_limit: null, no_show_cooldown_hours: null, effective_from: '' },
@@ -38,6 +39,13 @@ export default function AdminPortalPanels({ isDemo, enhanced=false, refreshKey=0
   const [loading, setLoading] = useState(!isDemo);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [drivingRequests, setDrivingRequests] = useState<DrivingPermissionRequest[]>([]);
+  const [drivingRequestError, setDrivingRequestError] = useState('');
+  const [selectedReviewId, setSelectedReviewId] = useState('');
+  const [documentsVerified, setDocumentsVerified] = useState(false);
+  const [reviewInductionConfirmed, setReviewInductionConfirmed] = useState(false);
+  const [reviewReason, setReviewReason] = useState('');
+  const drivingReviewDialogRef = useRef<HTMLDialogElement>(null);
   const [settingsForm, setSettingsForm] = useState<PortalSettings>(isDemo ? demoSnapshot.settings : unavailableSnapshot.settings);
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcementBody, setAnnouncementBody] = useState('');
@@ -50,15 +58,18 @@ export default function AdminPortalPanels({ isDemo, enhanced=false, refreshKey=0
   const [privacyNotes, setPrivacyNotes] = useState<Record<string, string>>({});
   const [serviceReason, setServiceReason] = useState('');
   const snapshot = loadedSnapshot ?? unavailableSnapshot;
+  const selectedDrivingRequest = drivingRequests.find((request) => request.id === selectedReviewId && request.status === 'Pending');
   const unavailable = !isDemo && loadedSnapshot === null;
   const formDisabled = busy || loading || isDemo || unavailable;
 
   const refresh = useCallback(async () => {
     if (isDemo) { setLoadedSnapshot(demoSnapshot); setSettingsForm(demoSnapshot.settings); return; }
     setLoading(true); setError('');
-    const result = await loadAdminPortal();
+    const [result, requestResult] = await Promise.all([loadAdminPortal(), loadDrivingRequests()]);
     if (result.error !== null) { setError(result.error); setLoadedSnapshot(null); setSettingsForm(unavailableSnapshot.settings); }
     else if (result.data !== null) { setLoadedSnapshot(result.data); setSettingsForm(result.data.settings); }
+    setDrivingRequests(requestResult.data);
+    setDrivingRequestError(requestResult.error ?? '');
     setLoading(false);
   }, [isDemo]);
 
@@ -145,6 +156,31 @@ export default function AdminPortalPanels({ isDemo, enhanced=false, refreshKey=0
     void perform('review_privacy_request', { id: request.id, status, admin_note: note }, 'อัปเดตคำขอข้อมูลส่วนบุคคลแล้ว');
   }
 
+  function openDrivingReview(id: string) {
+    setSelectedReviewId(id);
+    setDocumentsVerified(false);
+    setReviewInductionConfirmed(false);
+    setReviewReason('');
+    setDrivingRequestError('');
+    if (!drivingReviewDialogRef.current?.open) drivingReviewDialogRef.current?.showModal();
+  }
+
+  async function approveDrivingReview(request: DrivingPermissionRequest) {
+    if (formDisabled || request.status !== 'Pending' || !documentsVerified || !reviewInductionConfirmed || reviewReason.trim().length < 5) return;
+    setBusy(true);
+    setDrivingRequestError('');
+    const failure = await reviewDrivingRequest(request.id, 'approve', reviewReason.trim(), true, true);
+    setBusy(false);
+    if (failure) { setDrivingRequestError(failure); return; }
+    drivingReviewDialogRef.current?.close();
+    setSelectedReviewId('');
+    setDocumentsVerified(false);
+    setReviewInductionConfirmed(false);
+    setReviewReason('');
+    onShowToast('อนุมัติคำขอและเปิด Driving Permission แล้ว');
+    await refresh();
+  }
+
   const permissionPending = snapshot.permission_accounts.filter((account) => !account.driving_permission).length;
   const summaryCards = [
     { label: 'บัญชีรอตรวจ', value: pendingAccountCount ?? (unavailable ? '—' : snapshot.pending_accounts), icon: <UserRoundCheck size={17} /> },
@@ -175,18 +211,34 @@ export default function AdminPortalPanels({ isDemo, enhanced=false, refreshKey=0
     <section className="panel admin-permission-panel" id="admin-driving-permission">
       <div className="panel-heading"><div className="heading-with-icon"><ShieldCheck size={17} /><h2>Driving Permission</h2></div><span className="panel-kicker">แยกจากอนุมัติบัญชี</span></div>
       <p className="muted">ให้สิทธิ์ขับผ่านหัวข้อคำขอสิทธิ์ขับรถ หลังทีมงานตรวจเอกสารและยืนยันการผ่านการแนะนำแล้ว</p>
+      {drivingRequestError && <div className="admin-feedback error" role="alert">{drivingRequestError}</div>}
       {snapshot.permission_accounts.length === 0 ? <div className="admin-list-state">{unavailable ? 'ยังโหลดบัญชี Approved ไม่ได้' : 'ไม่มีบัญชี Approved ที่รอจัดการสิทธิ์'}</div> : <div className="table-scroll"><table className="data-table"><thead><tr><th>ชื่อ / อีเมล</th><th>บทบาท</th><th>สถานะการแนะนำ</th><th>การดำเนินการ</th></tr></thead><tbody>
         {snapshot.permission_accounts.map((account) => <tr key={account.id}><td><strong>{account.name}</strong><span className="table-subtext">{account.email}</span></td><td>{account.role}</td><td>{account.induction_confirmed ? 'ยืนยันผ่านแล้ว' : 'ยังไม่ยืนยัน'}</td><td>
-          {account.driving_permission ? <button className="button button-small button-outline" type="button" disabled={formDisabled} onClick={() => { if (window.confirm('ยืนยันปิด Driving Permission ของบัญชีนี้?')) void perform('set_driving_permission', { id: account.id, enabled: false, reason: 'Admin ปิดสิทธิ์ขับขี่' }, 'ปิด Driving Permission แล้ว'); }}>ปิดสิทธิ์</button> : <span className="muted">รอคำขอและตรวจเอกสาร</span>}
+          {account.driving_permission ? <button className="button button-small button-outline" type="button" disabled={formDisabled} onClick={() => { if (window.confirm('ยืนยันปิด Driving Permission ของบัญชีนี้?')) void perform('set_driving_permission', { id: account.id, enabled: false, reason: 'Admin ปิดสิทธิ์ขับขี่' }, 'ปิด Driving Permission แล้ว'); }}>ปิดสิทธิ์</button> : (() => {
+            const request = drivingRequests.find((item) => item.user_id === account.id && item.status === 'Pending');
+            if (!request) return <span className="muted">{drivingRequestError ? 'โหลดคำขอไม่ได้' : 'รอคำขอและตรวจเอกสาร'}</span>;
+            return <button className="button button-small button-primary" type="button" disabled={formDisabled} onClick={() => openDrivingReview(request.id)}>ตรวจและอนุมัติ</button>;
+          })()}
         </td></tr>)}
       </tbody></table></div>}
+      <dialog ref={drivingReviewDialogRef} className="admin-driving-review-dialog" aria-labelledby="driving-review-title" onCancel={(event) => { if (busy) event.preventDefault(); }} onClose={() => setSelectedReviewId('')}>
+        {selectedDrivingRequest && <div className="admin-driving-review-form">
+          <div className="panel-heading"><div><h3 id="driving-review-title">ตรวจและอนุมัติสิทธิ์ขับ</h3><p className="muted">{selectedDrivingRequest.user_name || 'บัญชีผู้ใช้'} · {selectedDrivingRequest.role || 'ผู้ขับ'}</p></div><button className="button button-outline button-small" type="button" disabled={busy} onClick={() => drivingReviewDialogRef.current?.close()}>ปิด</button></div>
+          <p className="muted">ตรวจเอกสารที่ทีมงานได้รับจริงก่อนยืนยัน</p>
+          {drivingRequestError && <div className="admin-feedback error" role="alert">{drivingRequestError}</div>}
+          <label><input type="checkbox" checked={documentsVerified} onChange={(event) => setDocumentsVerified(event.target.checked)} disabled={formDisabled} />ตรวจเอกสารการขับรถแล้ว</label>
+          <label><input type="checkbox" checked={reviewInductionConfirmed} onChange={(event) => setReviewInductionConfirmed(event.target.checked)} disabled={formDisabled} />ทีมงานยืนยันการแนะนำแล้ว</label>
+          <label className="admin-driving-review-reason">เหตุผลการอนุมัติ<textarea rows={2} minLength={5} maxLength={1000} value={reviewReason} onChange={(event) => setReviewReason(event.target.value)} disabled={formDisabled} /></label>
+          <button className="button button-small button-primary" type="button" disabled={formDisabled || !documentsVerified || !reviewInductionConfirmed || reviewReason.trim().length < 5} onClick={() => void approveDrivingReview(selectedDrivingRequest)}>{busy ? 'กำลังอนุมัติ…' : 'อนุมัติสิทธิ์ขับ'}</button>
+        </div>}
+      </dialog>
     </section>
 
     <section className="panel admin-settings-panel" id="admin-session-settings">
       <div className="panel-heading"><div className="heading-with-icon"><Clock3 size={17} /><h2>เวลาขอเริ่ม Session และเกณฑ์ Pilot</h2></div><span className="panel-kicker">Manager ได้รับการยกเว้น</span></div>
       <p className="muted">{enhanced?'ใช้ตรวจคำขอเริ่ม Session บนเซิร์ฟเวอร์ ร่วมกับสิทธิ์บัญชีและหลักฐานความพร้อมจริงจากรถ':'การตั้งค่านี้บันทึกในระบบเว็บเท่านั้น จนกว่าจะเชื่อมตัวตรวจสิทธิ์ตอนเริ่ม Session และข้อมูลเหตุการณ์จริงจากรถ'}</p>
       <form className="admin-portal-form" onSubmit={saveSettings}>
-        <div className="admin-form-section"><h3>วันและเวลาเริ่ม Session ของ Student / Employee</h3><p className="muted">เวลาไทย · ยังไม่กำหนดค่าเริ่มต้นตาม C-110 · Manager ยกเว้น และ Session ที่เริ่มถูกต้องแล้วไม่ถูกตัดเมื่อเลยเวลา</p><div className="admin-weekdays" role="group" aria-label="วันที่อนุญาตให้ขอเริ่ม Session">{weekdays.map((day) => <label key={day.value}><input type="checkbox" checked={settingsForm.allowed_weekdays?.includes(day.value) ?? false} onChange={(event) => setSettingsForm({ ...settingsForm, allowed_weekdays: event.target.checked ? [...(settingsForm.allowed_weekdays ?? []), day.value].sort() : (settingsForm.allowed_weekdays ?? []).filter((value) => value !== day.value) })} disabled={formDisabled} />{day.label}</label>)}</div><div className="time-range"><label><span>เริ่มเวลา</span><input type="time" value={settingsForm.session_start ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_start: event.target.value || null })} disabled={formDisabled} /></label><label><span>สิ้นสุดเวลา</span><input type="time" value={settingsForm.session_end ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_end: event.target.value || null })} disabled={formDisabled} /></label></div></div>
+        <div className="admin-form-section"><h3>วันและเวลาเริ่ม Session ของ User</h3><p className="muted">เวลาไทย · ยังไม่กำหนดค่าเริ่มต้นตาม C-110 · Manager ยกเว้น และ Session ที่เริ่มถูกต้องแล้วไม่ถูกตัดเมื่อเลยเวลา</p><div className="admin-weekdays" role="group" aria-label="วันที่อนุญาตให้ขอเริ่ม Session">{weekdays.map((day) => <label key={day.value}><input type="checkbox" checked={settingsForm.allowed_weekdays?.includes(day.value) ?? false} onChange={(event) => setSettingsForm({ ...settingsForm, allowed_weekdays: event.target.checked ? [...(settingsForm.allowed_weekdays ?? []), day.value].sort() : (settingsForm.allowed_weekdays ?? []).filter((value) => value !== day.value) })} disabled={formDisabled} />{day.label}</label>)}</div><div className="time-range"><label><span>เริ่มเวลา</span><input type="time" value={settingsForm.session_start ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_start: event.target.value || null })} disabled={formDisabled} /></label><label><span>สิ้นสุดเวลา</span><input type="time" value={settingsForm.session_end ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_end: event.target.value || null })} disabled={formDisabled} /></label></div></div>
         <div className="admin-form-section" id="admin-threshold-settings"><h3>ค่าที่รอผล Pilot</h3><p className="muted">เว้นว่างไว้จนกว่าจะได้ตัวเลขจาก Pilot · ค่าใหม่มีผลต่อการประเมินหลังบันทึกเท่านั้น</p><div className="admin-threshold-grid">
           {([['cancellation_limit','จำนวน Cancellation'],['cancellation_cooldown_hours','Cooldown Cancellation (ชั่วโมง)'],['no_show_limit','จำนวน No-show'],['no_show_cooldown_hours','Cooldown No-show (ชั่วโมง)']] as const).map(([key,label]) => <label key={key}><span>{label}</span><input type="number" min="1" step="1" placeholder="รอผล Pilot" value={settingsForm[key] ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, [key]: event.target.value === '' ? null : Number(event.target.value) })} disabled={formDisabled} /></label>)}
         </div></div>

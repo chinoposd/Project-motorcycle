@@ -10,7 +10,7 @@ export const ids = {
   suspended: '00000000-0000-4000-8000-000000000006',
 };
 
-export async function operationsDb() {
+export async function operationsDb(beforeUnifiedMigration?: (db: PGlite) => Promise<void>) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
@@ -27,13 +27,17 @@ export async function operationsDb() {
   `);
   const migrationDir = new URL('../../supabase/migrations/', import.meta.url);
   for (const file of (await readdir(migrationDir)).filter((name) => name.endsWith('.sql')).sort()) {
+    if (file.endsWith('_unified_user_roles.sql')) await beforeUnifiedMigration?.(db);
     try { await db.exec(await readFile(new URL(file, migrationDir), 'utf8')); }
     catch (error) { throw new Error(`Migration ${file}: ${String(error)}`, { cause: error }); }
   }
   for (const [label, id] of Object.entries(ids)) {
     await db.query('insert into auth.users(id,email) values ($1,$2)', [id, `${label}@example.edu`]);
-    const role = label === 'admin' ? 'Admin' : label === 'manager' ? 'Manager' : label === 'employee' ? 'Employee' : 'Student';
+    const role = label === 'admin' ? 'Admin' : label === 'manager' ? 'Manager' : 'User';
     const status = label === 'rejected' ? 'Rejected' : label === 'suspended' ? 'Suspended' : 'Approved';
+    if (status === 'Approved' && role !== 'Admin') {
+      await db.query("insert into public.ops_driving_permission_requests(user_id,status,documents_verified_at,documents_verified_by,reviewed_by,reviewed_at) values($1,'Approved',now(),$2,$2,now())", [id, ids.admin]);
+    }
     await db.query(`update public.profiles set full_name=$2,role=$3,account_status=$4,phone='0812345678',
       driving_permission=$5,induction_confirmed=$5 where id=$1`, [id, label, role, status, status === 'Approved' && role !== 'Admin']);
   }

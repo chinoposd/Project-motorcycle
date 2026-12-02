@@ -1,3 +1,7 @@
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
 [functions.vehicle-gateway]
 verify_jwt = false
 

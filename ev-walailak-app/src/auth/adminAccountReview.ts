@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
+import { normalizeUserRole } from './accountAccess';
 
-export type ApplicantRole = 'Student' | 'Employee';
+export type ApplicantRole = 'User';
 export type ReviewDecision = 'Approved' | 'Rejected';
 
 export type AdminAccountResult<T> =
@@ -40,14 +41,14 @@ export async function listPendingAdminAccounts(): Promise<AdminAccountResult<Adm
     if (error) return { data: null, error: mapReviewError(error.code, error.message) };
 
     const accounts: AdminAccount[] = (data ?? []).flatMap((row) => {
-      if (row.requested_role !== 'Student' && row.requested_role !== 'Employee') return [];
+      if (normalizeUserRole(row.requested_role) !== 'User') return [];
       return [{
         id: row.account_id,
         email: row.email ?? '',
         fullName: row.full_name ?? '',
         phone: row.phone ?? '',
         department: row.department ?? '',
-        requestedRole: row.requested_role,
+        requestedRole: 'User' as const,
         createdAt: row.created_at,
       }];
     });
@@ -75,7 +76,7 @@ export async function reviewPendingAdminAccount(
 
     const row = data?.[0];
     if (!row || row.account_status !== input.decision
-      || (row.role !== 'Student' && row.role !== 'Employee')) {
+      || normalizeUserRole(row.role) !== 'User') {
       return { data: null, error: 'ระบบส่งผลการตรวจสอบกลับมาไม่ครบ · โหลดรายการใหม่แล้วลองอีกครั้ง' };
     }
 
@@ -83,7 +84,7 @@ export async function reviewPendingAdminAccount(
       data: {
         accountId: row.account_id,
         status: row.account_status,
-        role: row.role,
+        role: 'User',
         drivingPermission: row.driving_permission,
       },
       error: null,

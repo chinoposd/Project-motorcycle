@@ -4,11 +4,8 @@ import { registerDemoUser } from '../auth/demoAuth';
 import { getSupabaseAuthErrorMessage, signUpWithSupabase, type AppUser } from '../auth/supabaseAuth';
 import { supabaseConfig } from '../auth/supabaseClient';
 
-type ApplicantType = '' | 'Student' | 'Employee';
-type FormField = 'firstName' | 'lastName' | 'phone' | 'email' | 'applicantType' | 'password' | 'confirmPassword';
-interface RegistrationForm extends Record<Exclude<FormField, 'applicantType'>, string> {
-  applicantType: ApplicantType;
-}
+type FormField = 'firstName' | 'lastName' | 'phone' | 'email' | 'password' | 'confirmPassword';
+type RegistrationForm = Record<FormField, string>;
 type RegistrationErrors = Partial<Record<FormField, string>>;
 
 interface RegisterPageProps {
@@ -21,7 +18,6 @@ const initialForm: RegistrationForm = {
   lastName: '',
   phone: '',
   email: '',
-  applicantType: '',
   password: '',
   confirmPassword: '',
 };
@@ -41,7 +37,6 @@ function validateForm(form: RegistrationForm): RegistrationErrors {
   if (!form.phone.trim()) errors.phone = 'กรุณากรอกเบอร์โทรศัพท์';
   if (!form.email.trim()) errors.email = 'กรุณากรอกอีเมล';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = 'กรุณาตรวจสอบรูปแบบอีเมล';
-  if (!form.applicantType) errors.applicantType = 'กรุณาเลือกประเภทผู้สมัคร';
   if (!passwordRules.every((rule) => rule.test(form.password))) errors.password = 'รหัสผ่านยังไม่ครบตามเงื่อนไข';
   if (!form.confirmPassword) errors.confirmPassword = 'กรุณายืนยันรหัสผ่าน';
   else if (form.confirmPassword !== form.password) errors.confirmPassword = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
@@ -101,7 +96,7 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
     };
   }, [onClose]);
 
-  function handleChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.currentTarget;
     const nextForm = { ...form, [name]: value } as RegistrationForm;
     setForm(nextForm);
@@ -116,7 +111,7 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
     setErrors(nextErrors);
     setHasSubmitted(false);
     setServerMessage('');
-    if (Object.keys(nextErrors).length > 0 || !form.applicantType) {
+    if (Object.keys(nextErrors).length > 0) {
       setHasSubmitted(true);
       return;
     }
@@ -129,7 +124,6 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
           email: form.email,
           phone: form.phone.trim(),
           password: form.password,
-          requestedRole: form.applicantType,
         });
         if (result.error) {
           setServerMessage(getSupabaseAuthErrorMessage(result.error));
@@ -137,7 +131,7 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
         }
         if (result.confirmationRequired) {
           setHasSubmitted(true);
-          setServerMessage('ส่งคำสมัครแล้ว · ตรวจอีเมลเพื่อยืนยันบัญชี จากนั้นบัญชีจะรอผู้ดูแลอนุมัติ');
+          setServerMessage('สร้างบัญชีแล้ว · กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ');
           return;
         }
         if (result.user) {
@@ -148,7 +142,7 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
         return;
       }
 
-      const result = await registerDemoUser(name, form.email, form.password, undefined, form.applicantType);
+      const result = await registerDemoUser(name, form.email, form.password);
       if (result.error || !result.user) {
         setServerMessage(result.error === 'email-in-use' ? 'อีเมลนี้มีบัญชีตัวอย่างในเบราว์เซอร์แล้ว'
           : result.error === 'crypto-unavailable' ? 'เบราว์เซอร์นี้ไม่รองรับการสร้างบัญชีตัวอย่าง'
@@ -188,7 +182,7 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
                 <BadgeCheck size={19} aria-hidden="true" />
                 <div>
                   <strong>{supabaseConfig.mode === 'configured' ? 'ส่งคำสมัครแล้ว' : 'สร้างบัญชีตัวอย่างแล้ว'}</strong>
-                  <span>{serverMessage || (supabaseConfig.mode === 'configured' ? 'ตรวจอีเมลเพื่อยืนยันบัญชี บัญชีจะรอ Admin อนุมัติ' : 'บันทึกเฉพาะในเบราว์เซอร์นี้และไม่ใช่บัญชีจริง')}</span>
+                  <span>{serverMessage || 'สร้างบัญชีผู้ใช้แล้ว'}</span>
                 </div>
               </div>
             )}
@@ -219,16 +213,6 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
                 <span className="register-input-wrap"><Phone size={17} aria-hidden="true" /><input autoComplete="tel" id="register-phone" name="phone" onChange={handleChange} placeholder="0xx-xxx-xxxx" required type="tel" value={form.phone} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'register-phone-error' : 'register-phone-hint'} /></span>
                 <small id="register-phone-hint">ใช้สำหรับติดต่อเกี่ยวกับบัญชีและการใช้งาน</small>
                 <FormFieldError id="register-phone" message={errors.phone} />
-              </label>
-
-              <label className="register-field" htmlFor="register-applicant-type">
-                <span>ประเภทผู้สมัคร <b>*</b></span>
-                <select id="register-applicant-type" name="applicantType" onChange={handleChange} required value={form.applicantType} aria-invalid={Boolean(errors.applicantType)} aria-describedby={errors.applicantType ? 'register-applicant-type-error' : undefined}>
-                  <option value="" disabled>เลือกประเภทผู้สมัคร</option>
-                  <option value="Student">นักศึกษา · Student</option>
-                  <option value="Employee">บุคลากร · Employee</option>
-                </select>
-                <FormFieldError id="register-applicant-type" message={errors.applicantType} />
               </label>
 
               <div className="register-field-grid">
@@ -270,7 +254,7 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
           <div className="register-info-content">
             <div className="register-info-kicker"><Bike size={15} aria-hidden="true" /><span>EV Walailak · Electric Motorcycle</span></div>
             <h2>เริ่มต้นการเดินทางอย่างปลอดภัย</h2>
-            <p>ระบบรถจักรยานยนต์ไฟฟ้าพร้อมข้อมูลและแนวทางการใช้งานสำหรับนักศึกษาและบุคลากร</p>
+            <p>ระบบรถจักรยานยนต์ไฟฟ้าพร้อมข้อมูลและแนวทางการใช้งานสำหรับผู้ใช้</p>
             <div className="register-illustration" aria-hidden="true">
               <span className="register-orbit orbit-one" />
               <span className="register-orbit orbit-two" />
@@ -279,11 +263,11 @@ export default function RegisterPage({ onClose, onLogin }: RegisterPageProps) {
             </div>
             <div className="register-info-note">
               <span className="register-info-icon"><BadgeCheck size={17} aria-hidden="true" /></span>
-              <p>หลังส่งคำสมัคร บัญชีจริงจะรอผู้ดูแลตรวจสอบและอนุมัติก่อนใช้งาน</p>
+              <p>สมัครสำเร็จแล้วเข้าสู่หน้าผู้ใช้ได้ทันที เพื่อตรวจสถานะบัญชีและข้อมูลของคุณ</p>
             </div>
             <div className="register-info-note">
               <span className="register-info-icon"><Mail size={17} aria-hidden="true" /></span>
-              <p>การยืนยันอีเมลจะเปิดใช้เมื่อเชื่อมต่อระบบบัญชีจริง</p>
+              <p>ก่อนใช้รถ ต้องยืนยันตัวตน ผ่านการแนะนำ และได้รับสิทธิ์ขับขี่จากผู้ดูแล</p>
             </div>
           </div>
         </aside>

@@ -22,8 +22,7 @@ interface ProfileSettingsPageProps {
 }
 
 const roleLabels: Record<UserRole, string> = {
-  Student: 'นักศึกษา',
-  Employee: 'บุคลากร',
+  User: 'ผู้ใช้',
   Manager: 'ผู้จัดการ',
   Admin: 'ผู้ดูแลระบบ',
 };

@@ -17,7 +17,7 @@ const admin: AppUser = {
   authSource: 'supabase', accountStatus: 'Approved', drivingPermission: false,
 };
 const student: AppUser = {
-  id: 'account-b', name: 'Student B', email: 'b@example.com', role: 'Student',
+  id: 'account-b', name: 'Student B', email: 'b@example.com', role: 'User',
   authSource: 'supabase', accountStatus: 'Approved', drivingPermission: false,
 };
 const result = (user: AppUser): SupabaseAuthResult => ({ user, error: null });
@@ -181,6 +181,30 @@ test('same-user TOKEN_REFRESHED updates the profile and preserves an allowed rou
   await flush();
   assert.equal(app.screen().props.user.name, 'Refreshed B');
   assert.equal(app.screen().props.page, 'ride');
+});
+
+test('User and Manager ride navigation renders the actual ride controls',async()=>{
+  function findLiveUser(node:any):any {
+    if(!node)return null;
+    if(Array.isArray(node))return node.map(findLiveUser).find(Boolean);
+    if(node.type==='LiveUserPage')return node;
+    return findLiveUser(node.props?.children);
+  }
+  for(const role of ['User','Manager'] as const) {
+    const app=await mountApp();
+    app.requests[0].resolve(result({...student,role}));await flush();
+    app.screen().props.onNavigate('ride');
+    assert.equal(findLiveUser(app.screen()).props.view,'ride');
+    if(role==='Manager') {
+      app.screen().props.onNavigate('manager');
+      const children=app.screen().props.children.flat(Infinity);
+      const operations=children.find((node:any)=>node?.type==='ManagerOperationsPage');
+      assert.ok(operations);
+      operations.props.onViewChange('ride');
+      assert.equal(findLiveUser(app.screen()).props.view,'ride');
+    }
+    app.unmount();
+  }
 });
 
 for (const failure of ['error-result', 'rejection'] as const) {
