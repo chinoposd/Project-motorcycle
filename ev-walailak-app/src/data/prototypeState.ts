@@ -1,4 +1,5 @@
 import { announcements, initialAccounts, initialAlerts, sessionHistory } from './mockData';
+import { normalizeUserRole } from '../auth/accountAccess';
 import type {
   AccountRecord,
   AlertRecord,
@@ -73,7 +74,7 @@ function isSession(value: unknown): value is DemoVehicleSession | null {
     && typeof value.userId === 'string'
     && typeof value.driverName === 'string'
     && typeof value.driverRole === 'string'
-    && ['Student', 'Employee', 'Manager', 'Admin'].includes(value.driverRole)
+    && ['User', 'Manager', 'Admin'].includes(value.driverRole)
     && (value.driverPhone === null || typeof value.driverPhone === 'string')
     && ['reserved', 'active', 'paused', 'pending-end'].includes(String(value.status))
     && (value.locked === undefined || typeof value.locked === 'boolean')
@@ -141,7 +142,7 @@ function isAccount(value: unknown): value is AccountRecord {
     && typeof value.id === 'string'
     && typeof value.name === 'string'
     && typeof value.email === 'string'
-    && ['Student', 'Employee', 'Manager', 'Admin'].includes(String(value.role))
+    && ['User', 'Manager', 'Admin'].includes(String(value.role))
     && ['Pending', 'Approved', 'Rejected', 'Suspended'].includes(String(value.status))
     && typeof value.drivingPermission === 'boolean';
 }
@@ -209,12 +210,24 @@ export function createInitialPrototypeState(): PrototypeState {
   };
 }
 
+function migrateLegacyPrototypeState(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  return {
+    ...value,
+    accounts: Array.isArray(value.accounts) ? value.accounts.map(account =>
+      isRecord(account) ? {...account, role: normalizeUserRole(account.role)} : account,
+    ) : value.accounts,
+    session: isRecord(value.session)
+      ? {...value.session, driverRole: normalizeUserRole(value.session.driverRole)} : value.session,
+  };
+}
+
 export function readPrototypeState(storage = browserStorage()): PrototypeState {
   if (!storage) return createInitialPrototypeState();
   try {
     const raw = storage.getItem(PROTOTYPE_STORAGE_KEY);
     if (!raw) return createInitialPrototypeState();
-    const parsed: unknown = JSON.parse(raw);
+    const parsed = migrateLegacyPrototypeState(JSON.parse(raw));
     return isPrototypeState(parsed) ? parsed : createInitialPrototypeState();
   } catch {
     return createInitialPrototypeState();
@@ -227,7 +240,7 @@ export function readLatestPrototypeState(fallback: PrototypeState): PrototypeSta
   try {
     const raw = storage.getItem(PROTOTYPE_STORAGE_KEY);
     if (!raw) return createInitialPrototypeState();
-    const parsed: unknown = JSON.parse(raw);
+    const parsed = migrateLegacyPrototypeState(JSON.parse(raw));
     return isPrototypeState(parsed) ? parsed : fallback;
   } catch {
     return fallback;

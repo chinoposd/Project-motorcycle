@@ -31,7 +31,7 @@ export default function DrivingPermissionRequestsAdmin({ onChanged }: { onChange
 
   const pending = requests.filter((request) => request.status === 'Pending');
   return <section className="panel ops-panel" aria-labelledby="driving-requests-title">
-    <div className="panel-heading"><div><h2 id="driving-requests-title">คำขอสิทธิ์ขับรถ</h2><p className="muted">นักศึกษา บุคลากร และ Manager · ผู้ยื่นนำเอกสารการขับรถมายื่นให้ทีมงานตรวจสอบ</p></div><button className="button button-outline button-small" type="button" onClick={() => void refresh()}>โหลดใหม่</button></div>
+    <div className="panel-heading"><div><h2 id="driving-requests-title">คำขอสิทธิ์ขับรถ</h2><p className="muted">User และ Manager · ผู้ยื่นนำเอกสารการขับรถมายื่นให้ทีมงานตรวจสอบ</p></div><button className="button button-outline button-small" type="button" onClick={() => void refresh()}>โหลดใหม่</button></div>
     {error && <p className="admin-feedback error" role="alert">{error}</p>}
     {loading && <p role="status">กำลังโหลดคำขอ…</p>}
     {!loading && pending.length === 0 && <p className="ops-empty">ยังไม่มีคำขอรอตรวจ</p>}

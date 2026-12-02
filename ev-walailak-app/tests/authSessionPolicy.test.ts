@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shouldResetPageForAuthUpdate, type AuthIdentity } from '../src/auth/authSessionPolicy.ts';
 
-const student: AuthIdentity = { id: 'user-1', authSource: 'supabase', role: 'Student' };
+const student: AuthIdentity = { id: 'user-1', authSource: 'supabase', role: 'User' };
 
 test('same identity retains an allowed page when Supabase refreshes the session', () => {
   assert.equal(shouldResetPageForAuthUpdate(student, { ...student }, 'ride'), false);

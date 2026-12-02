@@ -150,7 +150,7 @@ test('unset Student hours exclude offline cards and reject even a legacy signed 
     const leaseView=await local.rpc(ids.student,'my_operations_snapshot');
     assert.notEqual(leaseView.vehicle_availability,'available');
     await local.db.exec("delete from ops_offline_manifests; update ops_vehicle_state set offline_reconciliation_required=false,offline_manifest_version=0,offline_lease_until=null");
-    const legacy={vehicle_id:'EV-01',version:1,issued_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+600000).toISOString(),key_id:'test-key',allowed_weekdays:[0,1,2,3,4,5,6],session_start:null,session_end:null,cards:[{card_ref:'STUDENT-LEGACY-CARD',user_id:ids.student,role:'Student'}]};
+    const legacy={vehicle_id:'EV-01',version:1,issued_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+600000).toISOString(),key_id:'test-key',allowed_weekdays:[0,1,2,3,4,5,6],session_start:null,session_end:null,cards:[{card_ref:'STUDENT-LEGACY-CARD',user_id:ids.student,role:'User'}]};
     await local.db.query("insert into ops_offline_manifests(version,payload,issued_at,expires_at,key_id) values(1,$1,now()-interval '1 minute',now()+interval '10 minutes','test-key')",[JSON.stringify(legacy)]);
     const event={event_id:randomUUID(),vehicle_id:'EV-01',kind:'offline_start',sequence:1,manifest_version:1,offline_session_id:randomUUID(),card_ref:'STUDENT-LEGACY-CARD',occurred_at:new Date().toISOString(),stopped:true,throttle_zero:true,bms_ok:true,ai_ready:true,gps_reliable:true,proximity_user_id:ids.student,motor_ready:true,inspection_confirmed:true};
     await assert.rejects(local.rpc(null,'vehicle_ingest_event',[event],true),/hours|configured/i);

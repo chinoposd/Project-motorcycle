@@ -11,7 +11,7 @@ test('AppShell labels authenticated vehicle state as awaiting verified data', as
     const html = renderToStaticMarkup(createElement(AppShell, {
       authSource: 'supabase',
       page: 'home',
-      user: { id: 'cloud-user', name: 'ผู้ใช้ทดสอบ', email: 'cloud@example.com', role: 'Student' },
+      user: { id: 'cloud-user', name: 'ผู้ใช้ทดสอบ', email: 'cloud@example.com', role: 'User' },
       profilePhoto: null,
       onNavigate: () => undefined,
       onLogout: () => undefined,

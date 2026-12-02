@@ -8,7 +8,7 @@ const weekdays = [
   { value: 1, label: 'จันทร์' }, { value: 2, label: 'อังคาร' }, { value: 3, label: 'พุธ' },
   { value: 4, label: 'พฤหัสบดี' }, { value: 5, label: 'ศุกร์' }, { value: 6, label: 'เสาร์' }, { value: 0, label: 'อาทิตย์' },
 ];
-const announcementRoles: AnnouncementRole[] = ['Student', 'Employee', 'Manager', 'Admin'];
+const announcementRoles: AnnouncementRole[] = ['User', 'Manager', 'Admin'];
 function localDateTime(value: string | null): string {
   if (!value) return '';
   const date = new Date(value);
@@ -18,8 +18,8 @@ function localDateTime(value: string | null): string {
 const demoSnapshot: AdminPortalSnapshot = {
   pending_accounts: 1,
   permission_accounts: [
-    { id: 'demo-student', name: 'นักศึกษาตัวอย่าง', email: 'student@example.com', role: 'Student', induction_confirmed: false, driving_permission: false },
-    { id: 'demo-employee', name: 'บุคลากรตัวอย่าง', email: 'employee@example.com', role: 'Employee', induction_confirmed: true, driving_permission: true },
+    { id: 'demo-user-1', name: 'ผู้ใช้ตัวอย่าง 1', email: 'user1@example.com', role: 'User', induction_confirmed: false, driving_permission: false },
+    { id: 'demo-user-2', name: 'ผู้ใช้ตัวอย่าง 2', email: 'user2@example.com', role: 'User', induction_confirmed: true, driving_permission: true },
     { id: 'demo-manager', name: 'ผู้จัดการตัวอย่าง', email: 'manager@example.com', role: 'Manager', induction_confirmed: false, driving_permission: false },
   ],
   settings: { session_start: null, session_end: null, allowed_weekdays: null, cancellation_limit: null, cancellation_cooldown_hours: null, no_show_limit: null, no_show_cooldown_hours: null, effective_from: '' },
@@ -238,7 +238,7 @@ export default function AdminPortalPanels({ isDemo, enhanced=false, refreshKey=0
       <div className="panel-heading"><div className="heading-with-icon"><Clock3 size={17} /><h2>เวลาขอเริ่ม Session และเกณฑ์ Pilot</h2></div><span className="panel-kicker">Manager ได้รับการยกเว้น</span></div>
       <p className="muted">{enhanced?'ใช้ตรวจคำขอเริ่ม Session บนเซิร์ฟเวอร์ ร่วมกับสิทธิ์บัญชีและหลักฐานความพร้อมจริงจากรถ':'การตั้งค่านี้บันทึกในระบบเว็บเท่านั้น จนกว่าจะเชื่อมตัวตรวจสิทธิ์ตอนเริ่ม Session และข้อมูลเหตุการณ์จริงจากรถ'}</p>
       <form className="admin-portal-form" onSubmit={saveSettings}>
-        <div className="admin-form-section"><h3>วันและเวลาเริ่ม Session ของ Student / Employee</h3><p className="muted">เวลาไทย · ยังไม่กำหนดค่าเริ่มต้นตาม C-110 · Manager ยกเว้น และ Session ที่เริ่มถูกต้องแล้วไม่ถูกตัดเมื่อเลยเวลา</p><div className="admin-weekdays" role="group" aria-label="วันที่อนุญาตให้ขอเริ่ม Session">{weekdays.map((day) => <label key={day.value}><input type="checkbox" checked={settingsForm.allowed_weekdays?.includes(day.value) ?? false} onChange={(event) => setSettingsForm({ ...settingsForm, allowed_weekdays: event.target.checked ? [...(settingsForm.allowed_weekdays ?? []), day.value].sort() : (settingsForm.allowed_weekdays ?? []).filter((value) => value !== day.value) })} disabled={formDisabled} />{day.label}</label>)}</div><div className="time-range"><label><span>เริ่มเวลา</span><input type="time" value={settingsForm.session_start ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_start: event.target.value || null })} disabled={formDisabled} /></label><label><span>สิ้นสุดเวลา</span><input type="time" value={settingsForm.session_end ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_end: event.target.value || null })} disabled={formDisabled} /></label></div></div>
+        <div className="admin-form-section"><h3>วันและเวลาเริ่ม Session ของ User</h3><p className="muted">เวลาไทย · ยังไม่กำหนดค่าเริ่มต้นตาม C-110 · Manager ยกเว้น และ Session ที่เริ่มถูกต้องแล้วไม่ถูกตัดเมื่อเลยเวลา</p><div className="admin-weekdays" role="group" aria-label="วันที่อนุญาตให้ขอเริ่ม Session">{weekdays.map((day) => <label key={day.value}><input type="checkbox" checked={settingsForm.allowed_weekdays?.includes(day.value) ?? false} onChange={(event) => setSettingsForm({ ...settingsForm, allowed_weekdays: event.target.checked ? [...(settingsForm.allowed_weekdays ?? []), day.value].sort() : (settingsForm.allowed_weekdays ?? []).filter((value) => value !== day.value) })} disabled={formDisabled} />{day.label}</label>)}</div><div className="time-range"><label><span>เริ่มเวลา</span><input type="time" value={settingsForm.session_start ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_start: event.target.value || null })} disabled={formDisabled} /></label><label><span>สิ้นสุดเวลา</span><input type="time" value={settingsForm.session_end ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, session_end: event.target.value || null })} disabled={formDisabled} /></label></div></div>
         <div className="admin-form-section" id="admin-threshold-settings"><h3>ค่าที่รอผล Pilot</h3><p className="muted">เว้นว่างไว้จนกว่าจะได้ตัวเลขจาก Pilot · ค่าใหม่มีผลต่อการประเมินหลังบันทึกเท่านั้น</p><div className="admin-threshold-grid">
           {([['cancellation_limit','จำนวน Cancellation'],['cancellation_cooldown_hours','Cooldown Cancellation (ชั่วโมง)'],['no_show_limit','จำนวน No-show'],['no_show_cooldown_hours','Cooldown No-show (ชั่วโมง)']] as const).map(([key,label]) => <label key={key}><span>{label}</span><input type="number" min="1" step="1" placeholder="รอผล Pilot" value={settingsForm[key] ?? ''} onChange={(event) => setSettingsForm({ ...settingsForm, [key]: event.target.value === '' ? null : Number(event.target.value) })} disabled={formDisabled} /></label>)}
         </div></div>

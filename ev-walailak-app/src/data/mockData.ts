@@ -18,7 +18,7 @@ export const announcements: PrototypeAnnouncement[] = [
 export const sessionHistory: DemoTripRecord[] = [
   { sessionId: 'trip-demo-student-1', userId: 'demo-student', driverName: 'นภัส พรหมดี', startedAt: '2026-10-26T10:18:00+07:00', endedAt: '2026-10-26T10:42:00+07:00', durationMinutes: 24, distanceKm: 3.8 },
   { sessionId: 'trip-demo-student-2', userId: 'demo-student', driverName: 'นภัส พรหมดี', startedAt: '2026-10-25T15:42:00+07:00', endedAt: '2026-10-25T16:14:00+07:00', durationMinutes: 32, distanceKm: 4.6 },
-  { sessionId: 'trip-demo-employee-1', userId: 'demo-employee', driverName: 'บุคลากรทดลอง', startedAt: '2026-10-18T09:16:00+07:00', endedAt: '2026-10-18T09:35:00+07:00', durationMinutes: 19, distanceKm: 2.9 },
+  { sessionId: 'trip-demo-employee-1', userId: 'demo-employee', driverName: 'ผู้ใช้ทดลอง', startedAt: '2026-10-18T09:16:00+07:00', endedAt: '2026-10-18T09:35:00+07:00', durationMinutes: 19, distanceKm: 2.9 },
 ];
 
 export const initialAlerts: AlertRecord[] = [
@@ -61,8 +61,8 @@ export const systemHealth = [
 ];
 
 export const initialAccounts: AccountRecord[] = [
-  { id: 'u1', name: 'กมลชนก ศรีสุข', email: 'kamonchanok@example.edu', role: 'Student', status: 'Pending', drivingPermission: false },
-  { id: 'u2', name: 'นภัส พรหมดี', email: 'napas@example.edu', role: 'Student', status: 'Approved', drivingPermission: true },
-  { id: 'u3', name: 'ธนา วัฒนกิจ', email: 'thana@example.edu', role: 'Employee', status: 'Suspended', drivingPermission: false },
+  { id: 'u1', name: 'กมลชนก ศรีสุข', email: 'kamonchanok@example.edu', role: 'User', status: 'Pending', drivingPermission: false },
+  { id: 'u2', name: 'นภัส พรหมดี', email: 'napas@example.edu', role: 'User', status: 'Approved', drivingPermission: true },
+  { id: 'u3', name: 'ธนา วัฒนกิจ', email: 'thana@example.edu', role: 'User', status: 'Suspended', drivingPermission: false },
 ];
 

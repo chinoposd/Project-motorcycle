@@ -48,8 +48,7 @@ const APP_HISTORY_SENTINEL_KEY = '__evWalailakHistoryBoundary';
 const APP_HISTORY_ENTRY_KEY = '__evWalailakHistoryEntry';
 const UTILITY_VIEWS: readonly UtilityView[] = ['help', 'guide', 'announcements', 'trip-history', 'issue-report', 'inspection', 'audit-log', 'privacy-request'];
 const ALLOWED_UTILITY_VIEWS: Record<DemoUser['role'], readonly UtilityView[]> = {
-  Student: ['help', 'guide', 'announcements', 'trip-history', 'issue-report', 'privacy-request'],
-  Employee: ['help', 'guide', 'announcements', 'trip-history', 'issue-report', 'privacy-request'],
+  User: ['help', 'guide', 'announcements', 'trip-history', 'issue-report', 'privacy-request'],
   Manager: ['help', 'guide', 'announcements', 'trip-history', 'issue-report', 'inspection'],
   Admin: ['help', 'guide', 'announcements', 'inspection', 'audit-log', 'privacy-request'],
 };
@@ -866,7 +865,7 @@ export default function App() {
   }
 
   function handleSubmitPrivacyRequest(requestType: string, details: string) {
-    if (!user || !['Student', 'Employee', 'Admin'].includes(user.role)) return;
+    if (!user || !['User', 'Admin'].includes(user.role)) return;
     const updated = submitPrototypePrivacyRequest(getLatestPrototypeState(), { id: user.id, name: user.name }, requestType, details);
     const audited = addPrototypeAuditEntry(updated, { id: user.id, name: user.name }, 'ส่งคำขอข้อมูลส่วนบุคคลตัวอย่าง', requestType, details);
     const saved = writePrototypeState(audited);

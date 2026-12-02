@@ -1,5 +1,5 @@
 import type { User as SupabaseAuthUser } from '@supabase/supabase-js';
-import { isApplicantRole, parseSupabaseProfile } from './accountAccess';
+import { parseSupabaseProfile } from './accountAccess';
 import { isValidAuthEmail, normalizeAuthEmail } from './emailAddress';
 import { isValidAuthPassword } from './passwordPolicy';
 import { requestPasswordReset, type PasswordResetResult } from './passwordResetRequest';
@@ -39,7 +39,6 @@ export interface SupabaseRegistration {
   email: string;
   phone?: string;
   password: string;
-  requestedRole: 'Student' | 'Employee';
 }
 
 export async function signInWithSupabase(email: string, password: string): Promise<SupabaseAuthResult> {
@@ -57,8 +56,7 @@ export async function signUpWithSupabase(input: SupabaseRegistration): Promise<S
   const email = normalizeAuthEmail(input.email);
   const phone = input.phone?.trim() ?? '';
   if (!name || name.length > 80 || !phone || phone.length > 32 || !isValidAuthEmail(email)
-    || !isValidAuthPassword(input.password)
-    || !isApplicantRole(input.requestedRole)) {
+    || !isValidAuthPassword(input.password)) {
     return { user: null, error: 'invalid-registration' };
   }
 
@@ -70,7 +68,6 @@ export async function signUpWithSupabase(input: SupabaseRegistration): Promise<S
       data: {
         full_name: name,
         phone,
-        requested_role: input.requestedRole,
       },
     },
   });
@@ -169,7 +166,7 @@ export function getSupabaseAuthErrorMessage(error: SupabaseAuthError): string {
     case 'email-unverified':
       return 'อีเมลนี้ยังไม่ได้รับการยืนยัน · ตรวจกล่องจดหมายและ Spam ก่อนเข้าสู่ระบบ';
     case 'invalid-registration':
-      return 'ข้อมูลสมัครไม่ถูกต้อง · ตรวจชื่อ เบอร์โทร อีเมล ประเภทผู้สมัคร และเงื่อนไขรหัสผ่าน';
+      return 'ข้อมูลสมัครไม่ถูกต้อง · ตรวจชื่อ เบอร์โทร อีเมล และเงื่อนไขรหัสผ่าน';
     case 'email-in-use':
       return 'อีเมลนี้มีบัญชีแล้ว · ลองเข้าสู่ระบบหรือใช้อีเมลอื่น';
     case 'weak-password':

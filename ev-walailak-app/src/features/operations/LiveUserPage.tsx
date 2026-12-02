@@ -215,6 +215,7 @@ export default function LiveUserPage({
 
   return (
     <div className={`ops-live-user${view === 'overview' ? ' is-overview' : ''}`}>
+      {accountStatus === 'Pending' && <div className="callout callout-info" role="status"><p>ยินดีต้อนรับ คุณเข้าใช้งานเว็บได้แล้ว · ก่อนใช้รถ กรุณายืนยันตัวตน ลงทะเบียนบัตร NFC และรับสิทธิ์ขับขี่จากผู้ดูแล</p></div>}
       <PageHeader
         title={view === 'ride' ? 'ระหว่างใช้งาน' : 'ตรวจความพร้อมก่อนใช้รถ'}
         description={view === 'ride' ? 'ติดตาม Session ปัจจุบันและขั้นตอนคืนรถ' : 'ตรวจสิทธิ์ สถานะรถ และเอกสารยินยอมก่อนขอเริ่ม Session'}
@@ -305,7 +306,7 @@ export default function LiveUserPage({
 
         <section className="panel ops-panel user-issue-panel" aria-labelledby="user-issue-heading">
           <div className="user-section-heading"><div className="user-updates-title"><CircleAlert size={20} /><div><h2 id="user-issue-heading">รายงานปัญหารถ</h2><p>ปัญหาเบรกหรือคันเร่งจะบล็อกการเริ่มใช้ครั้งถัดไป โดยไม่ตัดมอเตอร์ระหว่างขับ</p></div></div></div>
-          <OperationForm disabled={!data || busy} fields={[{ name: 'category', label: 'ประเภทปัญหา', type: 'select', required: true, options: categories.map(([value, label]) => ({ value, label })) }, { name: 'details', label: 'รายละเอียดเหตุขัดข้อง', type: 'textarea', required: true }]} label="ส่งรายงานปัญหา" onSubmit={(values) => onRun('report_issue', values)} />
+          <OperationForm disabled={!data || busy || !accountApproved} fields={[{ name: 'category', label: 'ประเภทปัญหา', type: 'select', required: true, options: categories.map(([value, label]) => ({ value, label })) }, { name: 'details', label: 'รายละเอียดเหตุขัดข้อง', type: 'textarea', required: true }]} label="ส่งรายงานปัญหา" onSubmit={(values) => onRun('report_issue', values)} />
         </section>
 
         <details className="user-secondary-tools">

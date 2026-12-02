@@ -20,7 +20,7 @@ interface OverviewPageProps {
 export default function OverviewPage({ user, prototypeState, session, sessionStatus, onStartPause, onCancelReservation, onLock, onOpenUtility }: OverviewPageProps) {
   const trips = userTrips(prototypeState, user.id);
   const approved = user.authSource === 'demo' || user.accountStatus === 'Approved';
-  const permitted = user.authSource === 'demo' ? ['Student', 'Employee', 'Manager'].includes(user.role) : user.drivingPermission === true;
+  const permitted = user.authSource === 'demo' ? ['User', 'Manager'].includes(user.role) : user.drivingPermission === true;
   const vehicleAvailable = isPrototypeVehicleAvailable(prototypeState);
   const accessLabel = approved && permitted ? 'ขอใช้รถได้' : !approved ? 'รออนุมัติบัญชี' : 'ยังไม่มี Driving Permission';
   return (
