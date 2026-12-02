@@ -22,7 +22,7 @@ test('Admin all-accounts view exposes every status and keeps demo data read-only
     const { default: ApprovalStatusPage } = await vite.ssrLoadModule('/src/pages/ApprovalStatusPage.tsx');
     const statusHtml = renderToStaticMarkup(createElement(ApprovalStatusPage, {
       user: {
-        id: 'suspended-user', email: 'user@example.edu', name: 'ผู้ใช้ทดสอบ', role: 'Student',
+        id: 'suspended-user', email: 'user@example.edu', name: 'ผู้ใช้ทดสอบ', role: 'User',
         authSource: 'supabase', accountStatus: 'Suspended', accountStatusReason: 'สิทธิ์สังกัดหมดอายุ',
       },
       onLogout: () => undefined,

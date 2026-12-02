@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { normalizeUserRole } from './accountAccess';
 import type { UserRole, UserStatus } from '../types';
 
 export type AccountAction = 'rename' | 'change_role' | 'suspend' | 'restore' | 'grant_driving' | 'revoke_driving';
@@ -10,7 +11,7 @@ export interface ManagedAccount {
   fullName: string;
   phone: string;
   department: string;
-  requestedRole: 'Student' | 'Employee';
+  requestedRole: 'User';
   role: UserRole;
   status: UserStatus;
   statusReason: string;
@@ -20,7 +21,7 @@ export interface ManagedAccount {
   updatedAt: string;
 }
 
-const roles: UserRole[] = ['Student', 'Employee', 'Manager', 'Admin'];
+const roles: UserRole[] = ['User', 'Manager', 'Admin'];
 const statuses: UserStatus[] = ['Pending', 'Approved', 'Rejected', 'Suspended'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -34,19 +35,21 @@ export async function listAllAdminAccounts(): Promise<AccountResult<ManagedAccou
   if (!Array.isArray(data)) return { data: null, error: 'ข้อมูลบัญชีจาก Supabase ไม่ครบ · โหลดใหม่อีกครั้ง' };
   const accounts: ManagedAccount[] = [];
   for (const item of data) {
+    const role = isRecord(item) ? normalizeUserRole(item.role) : null;
+    const requestedRole = isRecord(item) ? normalizeUserRole(item.requested_role) : null;
     if (!isRecord(item) || typeof item.id !== 'string' || typeof item.email !== 'string'
       || typeof item.full_name !== 'string' || typeof item.role !== 'string'
-      || !roles.includes(item.role as UserRole) || typeof item.account_status !== 'string'
+      || !role || !roles.includes(role) || typeof item.account_status !== 'string'
       || !statuses.includes(item.account_status as UserStatus)
-      || (item.requested_role !== 'Student' && item.requested_role !== 'Employee')) {
+      || requestedRole !== 'User') {
       return { data: null, error: 'ข้อมูลบัญชีจาก Supabase ไม่ถูกต้อง · โหลดใหม่อีกครั้ง' };
     }
     accounts.push({
       id: item.id, email: item.email, fullName: item.full_name,
       phone: typeof item.phone === 'string' ? item.phone : '',
       department: typeof item.department === 'string' ? item.department : '',
-      requestedRole: item.requested_role,
-      role: item.role as UserRole, status: item.account_status as UserStatus,
+      requestedRole,
+      role, status: item.account_status as UserStatus,
       statusReason: typeof item.account_status_reason === 'string' ? item.account_status_reason : '',
       drivingPermission: item.driving_permission === true,
       inductionConfirmed: item.induction_confirmed === true,

@@ -16,8 +16,8 @@ export interface PortalSettings {
   effective_from: string;
 }
 
-export interface PermissionAccount { id: string; name: string; email: string; role: 'Student' | 'Employee' | 'Manager'; induction_confirmed: boolean; driving_permission: boolean; }
-export type AnnouncementRole = 'Student' | 'Employee' | 'Manager' | 'Admin';
+export interface PermissionAccount { id: string; name: string; email: string; role: 'User' | 'Manager'; induction_confirmed: boolean; driving_permission: boolean; }
+export type AnnouncementRole = 'User' | 'Manager' | 'Admin';
 export interface PortalAnnouncement { id: string; title: string; body: string; published: boolean; important: boolean; audience_roles: AnnouncementRole[]; starts_at: string | null; ends_at: string | null; published_at: string | null; updated_at: string; }
 export interface PublishedAnnouncement { id: string; title: string; body: string; important: boolean; published_at: string; seen: boolean; }
 export interface PrivacyRequest {

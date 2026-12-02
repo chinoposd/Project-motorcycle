@@ -24,8 +24,7 @@ interface AppShellProps {
 }
 
 const roleLabels = {
-  Student: 'นักศึกษา',
-  Employee: 'บุคลากร',
+  User: 'ผู้ใช้',
   Manager: 'ผู้จัดการ',
   Admin: 'ผู้ดูแลระบบ',
 } as const;

@@ -16,14 +16,14 @@ interface AdminPageProps {
 }
 
 const filters: ('ทั้งหมด' | UserStatus)[] = ['ทั้งหมด', 'Pending', 'Approved', 'Rejected', 'Suspended'];
-const roles: UserRole[] = ['Student', 'Employee', 'Manager', 'Admin'];
+const roles: UserRole[] = ['User', 'Manager', 'Admin'];
 const demoAccounts: ManagedAccount[] = initialAccounts.map((account: AccountRecord) => ({
   id: account.id,
   email: account.email,
   fullName: account.name,
   phone: '',
   department: '',
-  requestedRole: account.role === 'Employee' ? 'Employee' : 'Student',
+  requestedRole: 'User',
   role: account.role,
   createdAt: '',
   updatedAt: '',
@@ -41,7 +41,7 @@ export default function AdminPage({ authSource, currentAdminId, onShowToast }: A
   const [filter, setFilter] = useState<(typeof filters)[number]>('ทั้งหมด');
   const [query, setQuery] = useState('');
   const [selectedAccount, setSelectedAccount] = useState<ManagedAccount | null>(null);
-  const [verifiedRole, setVerifiedRole] = useState<ApplicantRole>('Student');
+  const [verifiedRole, setVerifiedRole] = useState<ApplicantRole>('User');
   const [affiliationVerified, setAffiliationVerified] = useState(false);
   const [decision, setDecision] = useState<ReviewDecision | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
@@ -85,7 +85,7 @@ export default function AdminPage({ authSource, currentAdminId, onShowToast }: A
 
   useEffect(() => {
     if (selectedAccount) return;
-    setVerifiedRole('Student');
+    setVerifiedRole('User');
     setAffiliationVerified(false);
     setDecision(null);
     setRejectionReason('');
@@ -119,7 +119,7 @@ export default function AdminPage({ authSource, currentAdminId, onShowToast }: A
 
   function selectAccount(account: ManagedAccount) {
     setSelectedAccount(account);
-    setVerifiedRole(account.requestedRole === 'Employee' ? 'Employee' : 'Student');
+    setVerifiedRole('User');
     setAffiliationVerified(false);
     setDecision(null);
     setRejectionReason('');
@@ -166,9 +166,9 @@ export default function AdminPage({ authSource, currentAdminId, onShowToast }: A
     const promotingManager = accountAction === 'promote_manager';
     if (actionReason.trim().length < 5) { setReviewError('กรุณาระบุเหตุผลอย่างน้อย 5 ตัวอักษร'); return; }
     if (promotingManager && (selectedAccount.status !== 'Approved'
-      || (selectedAccount.role !== 'Student' && selectedAccount.role !== 'Employee')
+      || (selectedAccount.role !== 'User')
       || selectedAccount.id === currentAdminId)) {
-      setReviewError('แต่งตั้ง Manager ได้เฉพาะบัญชี Student หรือ Employee ที่อนุมัติแล้ว'); return;
+      setReviewError('แต่งตั้ง Manager ได้เฉพาะบัญชี User ที่อนุมัติแล้ว'); return;
     }
     if (accountAction === 'rename' && (!actionValue.trim() || actionValue.trim() === selectedAccount.fullName)) {
       setReviewError('ระบุชื่อใหม่ที่ต่างจากชื่อเดิม'); return;
@@ -271,7 +271,7 @@ export default function AdminPage({ authSource, currentAdminId, onShowToast }: A
 
               {!isDemo && selectedAccount.status === 'Pending' ? (
                 <div className="admin-review-form">
-                  <label className="admin-review-field"><span>บทบาทหลังตรวจสอบ</span><select value={verifiedRole} onChange={(event) => setVerifiedRole(event.target.value as ApplicantRole)} disabled={submitting}><option value="Student">นักศึกษา · Student</option><option value="Employee">บุคลากร · Employee</option></select></label>
+                  <div className="admin-review-field"><span>บทบาทหลังตรวจสอบ</span><strong>ผู้ใช้ · User</strong></div>
                   <label className="admin-affiliation-check"><input type="checkbox" checked={affiliationVerified} onChange={(event) => setAffiliationVerified(event.target.checked)} disabled={submitting} /><span>ตรวจสอบความเกี่ยวข้องกับมหาวิทยาลัยแล้ว (ตรวจสอบนอกระบบ)</span></label>
                   <div className="admin-decision-options" role="group" aria-label="ผลการตรวจสอบ">
                     <button type="button" className={'button ' + (decision === 'Approved' ? 'button-primary' : 'button-outline')} onClick={() => { setDecision('Approved'); setReviewError(''); }} disabled={submitting}><UserRoundCheck size={15} />อนุมัติบัญชี</button>
@@ -287,7 +287,7 @@ export default function AdminPage({ authSource, currentAdminId, onShowToast }: A
                   <p className="muted">การแก้ชื่อ บทบาท หรือสถานะต้องบันทึกเหตุผลและ Audit Log · ไม่เปลี่ยนอีเมล</p>
                   <div className="button-row admin-account-action-choices">
                     <button className="button button-outline button-small" type="button" onClick={() => { setAccountAction('rename'); setActionValue(selectedAccount.fullName); setActionReason(''); setReviewError(''); }}>แก้ชื่อ</button>
-                    {selectedAccount.status === 'Approved' && (selectedAccount.role === 'Student' || selectedAccount.role === 'Employee') && selectedAccount.id !== currentAdminId && <button className="button button-primary button-small" type="button" onClick={() => { setAccountAction('promote_manager'); setActionValue(''); setActionReason(''); setReviewError(''); }}>แต่งตั้ง Manager</button>}
+                    {selectedAccount.status === 'Approved' && (selectedAccount.role === 'User') && selectedAccount.id !== currentAdminId && <button className="button button-primary button-small" type="button" onClick={() => { setAccountAction('promote_manager'); setActionValue(''); setActionReason(''); setReviewError(''); }}>แต่งตั้ง Manager</button>}
                     {(selectedAccount.status === 'Approved' || selectedAccount.status === 'Suspended') && selectedAccount.id !== currentAdminId && <button className="button button-outline button-small" type="button" onClick={() => { setAccountAction('change_role'); setActionValue(selectedAccount.role); setActionReason(''); setReviewError(''); }}>เปลี่ยนบทบาท</button>}
                     {selectedAccount.status === 'Approved' && selectedAccount.id !== currentAdminId && <button className="button button-danger button-small" type="button" onClick={() => { setAccountAction('suspend'); setActionValue(''); setActionReason(''); setReviewError(''); }}>ระงับบัญชี</button>}
                     {selectedAccount.status === 'Suspended' && selectedAccount.id !== currentAdminId && <button className="button button-outline button-small" type="button" onClick={() => { setAccountAction('restore'); setActionValue(''); setActionReason(''); setReviewError(''); }}>คืนสถานะ Approved</button>}

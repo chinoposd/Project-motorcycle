@@ -19,8 +19,7 @@ import {
 const demoPassword = 'Demo1234!';
 
 const roleCases: { role: UserRole; email: string; landing: PageId; allowed: PageId[] }[] = [
-  { role: 'Student', email: 'student@demo.wu.ac.th', landing: 'home', allowed: ['home', 'ride'] },
-  { role: 'Employee', email: 'employee@demo.wu.ac.th', landing: 'home', allowed: ['home', 'ride'] },
+  { role: 'User', email: 'user@demo.wu.ac.th', landing: 'home', allowed: ['home', 'ride'] },
   { role: 'Manager', email: 'manager@demo.wu.ac.th', landing: 'manager', allowed: ['home', 'ride', 'manager', 'manager-profile'] },
   { role: 'Admin', email: 'admin@demo.wu.ac.th', landing: 'admin', allowed: ['admin'] },
 ];
@@ -51,7 +50,7 @@ test('demoAuth authenticates every demo account and normalizes email', () => {
 
 test('demoAuth rejects an unknown account and an incorrect password', () => {
   assert.equal(authenticateDemoUser('unknown@demo.wu.ac.th', demoPassword), null);
-  assert.equal(authenticateDemoUser('student@demo.wu.ac.th', 'wrong-password'), null);
+  assert.equal(authenticateDemoUser('user@demo.wu.ac.th', 'wrong-password'), null);
 });
 
 test('demoAuth provides the matching shortcut credentials for each role', () => {
@@ -60,9 +59,9 @@ test('demoAuth provides the matching shortcut credentials for each role', () => 
   }
 });
 
-test('demoAuth labels the employee role as บุคลากร', () => {
-  const employeeShortcut = DEMO_ROLE_SHORTCUTS.find(({ role }) => role === 'Employee');
-  assert.equal(employeeShortcut?.label, 'บุคลากร');
+test('demoAuth provides one ordinary User shortcut', () => {
+  const employeeShortcut = DEMO_ROLE_SHORTCUTS.find(({ role }) => role === 'User');
+  assert.equal(employeeShortcut?.label, 'ผู้ใช้');
 });
 
 test('demoAuth keeps each role within its permitted pages and landing page', () => {
@@ -76,7 +75,7 @@ test('demoAuth keeps each role within its permitted pages and landing page', () 
 
 test('demoAuth restores a minimal, versioned session without storing the password', () => {
   const storage = new MemoryStorage();
-  const user = authenticateDemoUser('student@demo.wu.ac.th', demoPassword);
+  const user = authenticateDemoUser('user@demo.wu.ac.th', demoPassword);
   assert.ok(user);
 
   writeDemoSession(user, storage);
@@ -97,7 +96,7 @@ test('demoAuth clears corrupt, stale, and role-tampered session records', () => 
   assert.equal(readDemoSession(storage), null);
   assert.equal(storage.getItem(DEMO_SESSION_STORAGE_KEY), null);
 
-  const student = authenticateDemoUser('student@demo.wu.ac.th', demoPassword);
+  const student = authenticateDemoUser('user@demo.wu.ac.th', demoPassword);
   assert.ok(student);
   storage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify({ schemaVersion: 0, user: student }));
   assert.equal(readDemoSession(storage), null);
@@ -111,7 +110,7 @@ test('demoAuth degrades safely when browser storage throws', () => {
     setItem() { throw new Error('storage unavailable'); },
     removeItem() { throw new Error('storage unavailable'); },
   };
-  const user = authenticateDemoUser('student@demo.wu.ac.th', demoPassword);
+  const user = authenticateDemoUser('user@demo.wu.ac.th', demoPassword);
   assert.ok(user);
 
   assert.doesNotThrow(() => writeDemoSession(user, unavailableStorage));
@@ -126,7 +125,7 @@ test('registered demo accounts persist and authenticate without storing a plaint
   assert.equal(registration.error, null);
   assert.ok(registration.user);
   assert.equal(registration.user.email, 'new.user@demo.wu.ac.th');
-  assert.equal(registration.user.role, 'Student');
+  assert.equal(registration.user.role, 'User');
 
   const stored = storage.getItem(DEMO_ACCOUNTS_STORAGE_KEY) ?? '';
   assert.equal(stored.includes('LongPassword123!'), false);

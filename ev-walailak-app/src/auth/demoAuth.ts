@@ -40,27 +40,28 @@ const PASSWORD_HASH_ITERATIONS = 600_000;
 const DEMO_PASSWORD = 'Demo1234!';
 
 const DEMO_ACCOUNTS: readonly DemoAccount[] = [
-  { id: 'demo-student', name: 'นภัส', email: 'student@demo.wu.ac.th', role: 'Student', password: DEMO_PASSWORD, shortcutLabel: 'นักศึกษา' },
-  { id: 'demo-employee', name: 'บุคลากรทดลอง', email: 'employee@demo.wu.ac.th', role: 'Employee', password: DEMO_PASSWORD, shortcutLabel: 'บุคลากร' },
+  { id: 'demo-user', name: 'นภัส', email: 'user@demo.wu.ac.th', role: 'User', password: DEMO_PASSWORD, shortcutLabel: 'ผู้ใช้' },
+  { id: 'demo-student', name: 'นภัส', email: 'student@demo.wu.ac.th', role: 'User', password: DEMO_PASSWORD, shortcutLabel: 'ผู้ใช้' },
+  { id: 'demo-employee', name: 'บุคลากรทดลอง', email: 'employee@demo.wu.ac.th', role: 'User', password: DEMO_PASSWORD, shortcutLabel: 'ผู้ใช้' },
   { id: 'demo-manager', name: 'ผู้จัดการระบบ', email: 'manager@demo.wu.ac.th', role: 'Manager', password: DEMO_PASSWORD, shortcutLabel: 'ผู้จัดการ' },
   { id: 'demo-admin', name: 'ผู้ดูแลระบบ', email: 'admin@demo.wu.ac.th', role: 'Admin', password: DEMO_PASSWORD, shortcutLabel: 'ผู้ดูแลระบบ' },
 ];
 
-export const DEMO_ROLE_SHORTCUTS: readonly { role: UserRole; label: string }[] = DEMO_ACCOUNTS.map(({ role, shortcutLabel }) => ({
+export const DEMO_ROLE_SHORTCUTS: readonly { role: UserRole; label: string }[] = DEMO_ACCOUNTS.filter((account, index) =>
+  DEMO_ACCOUNTS.findIndex(candidate => candidate.role === account.role) === index,
+).map(({ role, shortcutLabel }) => ({
   role,
   label: shortcutLabel,
 }));
 
 const ROLE_PAGES: Record<UserRole, readonly PageId[]> = {
-  Student: ['home', 'ride', 'profile-settings'],
-  Employee: ['home', 'ride', 'profile-settings'],
+  User: ['home', 'ride', 'profile-settings'],
   Manager: ['home', 'ride', 'manager', 'manager-profile'],
   Admin: ['admin', 'profile-settings'],
 };
 
 const ROLE_LANDING_PAGE: Record<UserRole, PageId> = {
-  Student: 'home',
-  Employee: 'home',
+  User: 'home',
   Manager: 'manager',
   Admin: 'admin',
 };
@@ -97,7 +98,6 @@ export async function registerDemoUser(
   email: string,
   password: string,
   storage?: SessionStorageLike,
-  requestedRole: 'Student' | 'Employee' = 'Student',
 ): Promise<RegistrationResult> {
   const normalizedName = name.trim();
   const normalizedEmail = normalizeEmail(email);
@@ -125,7 +125,7 @@ export async function registerDemoUser(
       id: `registered-${cryptoProvider.randomUUID()}`,
       name: normalizedName,
       email: normalizedEmail,
-      role: requestedRole,
+      role: 'User',
     };
     const storedAccount: StoredDemoAccount = {
       ...user,
@@ -191,6 +191,7 @@ export function readDemoSession(storage?: SessionStorageLike): DemoUser | null {
 
   try {
     const parsed: unknown = JSON.parse(rawSession);
+    if (isRecord(parsed) && isRecord(parsed.user)) parsed.user = migrateLegacyUser(parsed.user);
     if (!isSessionRecord(parsed)) {
       removeSession(sessionStorage);
       return null;
@@ -290,7 +291,7 @@ function readStoredAccounts(storage: SessionStorageLike | null): StoredDemoAccou
       || parsed.schemaVersion !== ACCOUNT_SCHEMA_VERSION
       || !Array.isArray(parsed.accounts)
       || Object.keys(parsed).sort().join(',') !== 'accounts,schemaVersion') return null;
-    const accounts = parsed.accounts;
+    const accounts = parsed.accounts.map(account => isRecord(account) ? migrateLegacyUser(account) : account);
     if (!accounts.every(isStoredDemoAccount)) return null;
     const emails = accounts.map((account) => account.email);
     const ids = accounts.map((account) => account.id);
@@ -302,7 +303,7 @@ function readStoredAccounts(storage: SessionStorageLike | null): StoredDemoAccou
 }
 
 function isStoredDemoAccount(value: unknown): value is StoredDemoAccount {
-  if (!isRecord(value) || (value.role !== 'Student' && value.role !== 'Employee')) return false;
+  if (!isRecord(value) || (value.role !== 'User')) return false;
   return Object.keys(value).sort().join(',') === 'email,id,iterations,name,passwordHash,passwordSalt,role'
     && typeof value.id === 'string'
     && value.id.startsWith('registered-')
@@ -314,6 +315,10 @@ function isStoredDemoAccount(value: unknown): value is StoredDemoAccount {
     && typeof value.passwordHash === 'string'
     && /^[0-9a-f]{64}$/i.test(value.passwordHash)
     && value.iterations === PASSWORD_HASH_ITERATIONS;
+}
+
+function migrateLegacyUser(value: Record<string, unknown>): Record<string, unknown> {
+  return value.role === 'Student' || value.role === 'Employee' ? {...value, role: 'User'} : value;
 }
 
 function normalizeEmail(email: string): string {
@@ -387,7 +392,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isUserRole(value: unknown): value is UserRole {
-  return value === 'Student' || value === 'Employee' || value === 'Manager' || value === 'Admin';
+  return value === 'User' || value === 'Manager' || value === 'Admin';
 }
 
 function matchesAccount(user: DemoUser, account: DemoUser): boolean {

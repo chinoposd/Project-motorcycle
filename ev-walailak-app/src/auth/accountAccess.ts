@@ -8,12 +8,13 @@ export interface AccountAccess {
 export interface ApprovalGateIdentity {
   authSource: 'demo' | 'supabase';
   accountStatus?: UserStatus;
+  role?: UserRole;
 }
 
 export interface SupabaseProfile {
   id: string;
   fullName: string;
-  requestedRole: 'Student' | 'Employee';
+  requestedRole: 'User';
   role: UserRole;
   status: UserStatus;
   drivingPermission: boolean;
@@ -22,11 +23,20 @@ export interface SupabaseProfile {
 export type AccountGate = 'pending' | 'rejected' | 'suspended' | 'approved-no-driving-permission' | 'ready';
 
 export function requiresApprovalGate(identity: ApprovalGateIdentity): boolean {
-  return identity.authSource === 'supabase' && identity.accountStatus !== 'Approved';
+  return identity.authSource === 'supabase'
+    && identity.accountStatus !== 'Approved'
+    && !(identity.accountStatus === 'Pending' && identity.role === 'User');
 }
 
-export function isApplicantRole(value: unknown): value is 'Student' | 'Employee' {
-  return value === 'Student' || value === 'Employee';
+// Read trusted historical profile/storage data during the role migration.
+// New registration still accepts only User and cannot choose a staff role.
+export function normalizeUserRole(value: unknown): UserRole | null {
+  if (value === 'Student' || value === 'Employee') return 'User';
+  return isUserRole(value) ? value : null;
+}
+
+export function isApplicantRole(value: unknown): value is 'User' {
+  return value === 'User';
 }
 
 export function getAccountGate(access: AccountAccess): AccountGate {
@@ -39,13 +49,15 @@ export function getAccountGate(access: AccountAccess): AccountGate {
 export function parseSupabaseProfile(value: unknown): SupabaseProfile | null {
   if (!isRecord(value)) return null;
   if (typeof value.id !== 'string' || typeof value.full_name !== 'string') return null;
-  if (!isApplicantRole(value.requested_role)) return null;
-  if (!isUserRole(value.role) || !isUserStatus(value.account_status) || typeof value.driving_permission !== 'boolean') return null;
+  const requestedRole = normalizeUserRole(value.requested_role);
+  const role = normalizeUserRole(value.role);
+  if (requestedRole !== 'User') return null;
+  if (!role || !isUserStatus(value.account_status) || typeof value.driving_permission !== 'boolean') return null;
   return {
     id: value.id,
     fullName: value.full_name,
-    requestedRole: value.requested_role,
-    role: value.role,
+    requestedRole,
+    role,
     status: value.account_status,
     drivingPermission: value.driving_permission,
   };
@@ -56,7 +68,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isUserRole(value: unknown): value is UserRole {
-  return value === 'Student' || value === 'Employee' || value === 'Manager' || value === 'Admin';
+  return value === 'User' || value === 'Manager' || value === 'Admin';
 }
 
 function isUserStatus(value: unknown): value is UserStatus {

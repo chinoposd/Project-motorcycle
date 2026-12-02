@@ -1,10 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   Bike,
-  BriefcaseBusiness,
   Eye,
   EyeOff,
-  GraduationCap,
+  UserRound,
   LockKeyhole,
   Settings,
   UserPlus,
@@ -27,9 +26,8 @@ interface LoginPageProps {
   notice?: string;
 }
 
-const roleIcons: Record<UserRole, typeof GraduationCap> = {
-  Student: GraduationCap,
-  Employee: BriefcaseBusiness,
+const roleIcons: Record<UserRole, typeof UserRound> = {
+  User: UserRound,
   Manager: UsersRound,
   Admin: Settings,
 };

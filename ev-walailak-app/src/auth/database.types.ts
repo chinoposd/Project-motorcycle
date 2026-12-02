@@ -10,8 +10,8 @@ export interface Database {
           phone: string;
           avatar_path: string | null;
           department: string;
-          requested_role: 'Student' | 'Employee';
-          role: 'Student' | 'Employee' | 'Manager' | 'Admin';
+          requested_role: 'User';
+          role: 'User' | 'Manager' | 'Admin';
           account_status: 'Pending' | 'Approved' | 'Rejected' | 'Suspended';
           account_status_reason: string;
           driving_permission: boolean;
@@ -27,8 +27,8 @@ export interface Database {
           phone?: string;
           avatar_path?: string | null;
           department?: string;
-          requested_role: 'Student' | 'Employee';
-          role: 'Student' | 'Employee' | 'Manager' | 'Admin';
+          requested_role: 'User';
+          role: 'User' | 'Manager' | 'Admin';
           account_status?: 'Pending' | 'Approved' | 'Rejected' | 'Suspended';
           account_status_reason?: string;
           driving_permission?: boolean;
@@ -44,8 +44,8 @@ export interface Database {
           phone?: string;
           avatar_path?: string | null;
           department?: string;
-          requested_role?: 'Student' | 'Employee';
-          role?: 'Student' | 'Employee' | 'Manager' | 'Admin';
+          requested_role?: 'User';
+          role?: 'User' | 'Manager' | 'Admin';
           account_status?: 'Pending' | 'Approved' | 'Rejected' | 'Suspended';
           account_status_reason?: string;
           driving_permission?: boolean;

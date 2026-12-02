@@ -4,7 +4,7 @@ export type SessionStatus = 'idle' | 'reserved' | 'active' | 'paused' | 'pending
 export type AlertSeverity = 'high' | 'warning' | 'info';
 export type AlertState = 'unread' | 'acknowledged';
 export type UserStatus = 'Pending' | 'Approved' | 'Rejected' | 'Suspended';
-export type UserRole = 'Student' | 'Employee' | 'Manager' | 'Admin';
+export type UserRole = 'User' | 'Manager' | 'Admin';
 export type UtilityView = 'help' | 'guide' | 'announcements' | 'trip-history' | 'issue-report' | 'inspection' | 'audit-log' | 'privacy-request';
 
 export interface AlertRecord {
