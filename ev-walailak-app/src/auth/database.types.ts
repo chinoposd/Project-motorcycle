@@ -60,6 +60,14 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      registration_slots_list: { Args: Record<PropertyKey, never>; Returns: Json };
+      registration_my_booking: { Args: Record<PropertyKey, never>; Returns: Json };
+      registration_book: { Args: { p_slot_id: string }; Returns: string };
+      registration_cancel: { Args: { p_id: string }; Returns: undefined };
+      registration_create_slot: { Args: { p_start: string; p_end: string; p_capacity: number; p_location: string }; Returns: string };
+      registration_admin_attendees: { Args: { p_slot_id: string }; Returns: Json };
+      registration_admin_slots: { Args: Record<PropertyKey, never>; Returns: Json };
+      registration_update_slot: { Args: { p_id: string; p_start: string; p_end: string; p_capacity: number; p_location: string; p_open: boolean }; Returns: undefined };
       admin_operations_snapshot: { Args: { p_date: string }; Returns: Json };
       admin_operations_action: { Args: { p_action: string; p_payload: Json }; Returns: Json };
       my_operations_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };

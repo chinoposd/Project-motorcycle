@@ -3,6 +3,7 @@ import { LockKeyhole, LogOut, ShieldAlert } from 'lucide-react';
 import type { AppUser } from '../auth/supabaseAuth';
 import {displayTime} from '../features/operations/client';
 import type {MyOperations} from '../features/operations/types';
+import RegistrationCalendar from '../components/RegistrationCalendar';
 
 interface ApprovalStatusPageProps {
   user: AppUser;
@@ -56,6 +57,7 @@ export default function ApprovalStatusPage({ user, onLogout, operations, operati
           <div><dt>สิทธิ์ขับขี่</dt><dd>{user.drivingPermission ? 'ได้รับอนุญาต' : 'ยังไม่ได้รับอนุญาต'}</dd></div>
         </dl>
         {status==='Pending'&&<p className="account-status-description">สถานะรถ: {operations?.vehicle_availability==='available'?'มีรถพร้อมให้ดูข้อมูล':operations?.vehicle_availability==='in_use'?'มีผู้ใช้งานอยู่':operations?'ยังไม่พร้อมหรือไม่มีข้อมูลยืนยัน':'กำลังตรวจสอบ'} · บัญชี Pending ยังดู GPS ไม่ได้</p>}
+        {status === 'Pending' && <RegistrationCalendar authSource={user.authSource} />}
         {(status==='Rejected'||status==='Suspended')&&<section className="ops-panel"><h2>ขออุทธรณ์ผลบัญชี</h2><p>ระบุเหตุผลหรือหลักฐานเพิ่มเติมให้ Admin พิจารณา หากรับคำขอแล้วบัญชีจะกลับเป็น Pending เพื่อรอตรวจสอบใหม่</p>{operationsError&&<p role="alert" className="ops-warning">{operationsError}</p>}
           {operations?.appeals?.map(appeal=><article className="ops-record" key={appeal.id}><strong>{appeal.status} · {displayTime(appeal.created_at)}</strong><p>{appeal.details}</p>{appeal.decision_reason&&<p>ผลพิจารณา: {appeal.decision_reason}</p>}</article>)}
           <form className="ops-form" onSubmit={event=>{void submitAppeal(event)}}><fieldset disabled={!operations||operationsBusy||openAppeal}><label className="ops-field">เหตุผลและหลักฐานประกอบ<textarea required minLength={5} maxLength={2000} rows={4} value={details} onChange={event=>setDetails(event.target.value)}/></label><button type="submit" className="button button-primary">{openAppeal?'มีคำขอที่รอพิจารณา':'ส่งคำขออุทธรณ์'}</button></fieldset></form>{!operations&&<p className="muted">กำลังเชื่อมระบบคำขออุทธรณ์</p>}
